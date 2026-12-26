@@ -2,7 +2,7 @@
 
 **中文说明** | [English](./README.md)
 
-在本地 **ComfyUI** 工作流中直接调用 **[API画布（apihuabu.cc）](https://apihuabu.cc/)** 云端 500+ 多模态模型线路：一站覆盖 **Seedance 2.6 / 2.5**、**Kling 4.5**、**Wan 3.0**、**Midjourney v8.2 / Niji**、**Seedream 5.5**、**GPT-Image 2.6**、**Suno V6.1**，免高配本地显卡，**失败/拒单 0 秒自动全额退币**。
+在本地 **ComfyUI** 工作流中直接调用 **[API画布（apihuabu.cc）](https://apihuabu.cc/)** 云端 500+ 多模态模型线路：一站覆盖**文生视频与图生视频**、**商业与风格化生图**、**2K/4K 视频超清放大**及 **AI 音乐与音效**等多模态接口，免高配本地显卡，**失败/拒单 0 秒自动全额退币**。
 
 ## 核心特点
 - **一把 Key 调全模态**：无需在多个平台来回切号充值。
@@ -26,7 +26,7 @@
 
 ## 内置节点说明
 
-- **API Canvas · List Green Models**：按视频/图片/音频与关键词（如 `seedance` / `kling` / `midjourney` / `suno`）实时拉取绿灯模型列表并输出首选 `model_id`。
+- **API Canvas · List Green Models**：按视频/图片/音频与关键词（如 `video` / `image` / `audio` / `upscale`）实时拉取绿灯模型列表并输出首选 `model_id`。
 - **API Canvas · Generate Image**：云端生图，支持直连本地 `IMAGE` 参考图或 HTTPS 链接，返回标准 ComfyUI `IMAGE` 张量。
-- **API Canvas · Generate Video**：云端生视频（Seedance 2.6/2.5 / Kling / Wan），支持首帧/多参考图与原生配音，自动下载保存 `.mp4` 至输出目录。
-- **API Canvas · Generate Audio / Music**：云端音乐与音效（Suno V6.1），支持灵感模式、自定义歌词与纯音乐 BGM。
+- **API Canvas · Generate Video**：云端文生视频与图生视频，支持首帧/多参考图、2K/4K 超清放大与原生配音，自动下载保存 `.mp4` 至输出目录。
+- **API Canvas · Generate Audio / Music**：云端 AI 音乐与音效生成，支持灵感模式、自定义歌词与纯音乐 BGM。
