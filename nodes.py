@@ -1,7 +1,7 @@
 """ComfyUI Custom Nodes for API Canvas (https://apihuabu.cc/?lang=en).
 
-Supports Seedance 2.6/2.5, Kling 4.5, Wan 3.0, Midjourney v8.2, Seedream 5.5,
-GPT-Image 2.6, Suno V6.1 and 500+ cloud endpoints with instant auto-refund on failure.
+Unified gateway for 500+ cloud video, image, and audio/music generation endpoints
+with real-time route health discovery and instant auto-refund on failure.
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ class ApiCanvasListModels:
                 "api_key": ("STRING", {"default": "", "multiline": False, "placeholder": "sk-hb-... (or env API_CANVAS_KEY)"}),
                 "kind": (["video", "image", "audio", "all"], {"default": "video"}),
                 "status_filter": (["green", "all"], {"default": "green"}),
-                "keyword": ("STRING", {"default": "seedance", "multiline": False}),
+                "keyword": ("STRING", {"default": "", "multiline": False, "placeholder": "Optional keyword filter"}),
             },
             "optional": {
                 "base_url": ("STRING", {"default": DEFAULT_BASE_URL, "multiline": False}),
@@ -192,7 +192,7 @@ class ApiCanvasGenerateVideo:
         return {
             "required": {
                 "api_key": ("STRING", {"default": "", "multiline": False, "placeholder": "sk-hb-... (or env API_CANVAS_KEY)"}),
-                "model_id": ("STRING", {"default": "", "multiline": False, "placeholder": "prod_xxxxxxxx (Seedance / Kling / Wan)"}),
+                "model_id": ("STRING", {"default": "", "multiline": False, "placeholder": "prod_xxxxxxxx (from List Green Models)"}),
                 "prompt": ("STRING", {"default": "Slow cinematic dolly-in, rain-soaked neon street, natural reflections", "multiline": True}),
                 "ratio": (["16:9", "9:16", "1:1", "4:3", "3:4"], {"default": "16:9"}),
                 "size": (["480P", "720P", "1080P"], {"default": "720P"}),
@@ -267,7 +267,7 @@ class ApiCanvasGenerateAudio:
         return {
             "required": {
                 "api_key": ("STRING", {"default": "", "multiline": False, "placeholder": "sk-hb-... (or env API_CANVAS_KEY)"}),
-                "model_id": ("STRING", {"default": "", "multiline": False, "placeholder": "prod_xxxxxxxx (Suno V6.1)"}),
+                "model_id": ("STRING", {"default": "", "multiline": False, "placeholder": }),
                 "audio_mode": (["inspiration", "custom", "sound"], {"default": "inspiration"}),
                 "prompt": ("STRING", {"default": "Uplifting cinematic orchestral BGM with piano and strings", "multiline": True}),
                 "make_instrumental": ("BOOLEAN", {"default": True}),
@@ -336,7 +336,7 @@ NODE_CLASS_MAPPINGS = {
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "ApiCanvasListModels": "API Canvas · List Green Models",
-    "ApiCanvasGenerateImage": "API Canvas · Generate Image (MJ / Seedream / GPT-Image)",
-    "ApiCanvasGenerateVideo": "API Canvas · Generate Video (Seedance 2.6/2.5 / Kling / Wan)",
-    "ApiCanvasGenerateAudio": "API Canvas · Generate Audio / Music (Suno V6.1)",
+    "ApiCanvasGenerateImage": "API Canvas · Generate Image",
+    "ApiCanvasGenerateVideo": "API Canvas · Generate Video",
+    "ApiCanvasGenerateAudio": "API Canvas · Generate Audio / Music",
 }
