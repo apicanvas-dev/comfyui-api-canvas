@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-api-canvas"
+description = "ComfyUI custom nodes for API Canvas (https://apihuabu.cc/?lang=en) — Seedance 2.6/2.5, Kling 4.5, Wan 3.0, Midjourney v8.2, Seedream 5.5 & Suno V6.1 with instant auto-refund on failure."
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = ["requests>=2.31.0", "Pillow>=10.0.0", "numpy>=1.24.0"]
+
+[project.urls]
+Homepage = "https://apihuabu.cc/?lang=en"
+
+[tool.comfy]
+PublisherId = "apicanvas"
+DisplayName = "API Canvas (Seedance / Kling / MJ / Suno)"
+Icon = ""
