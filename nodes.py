@@ -8,12 +8,18 @@ from __future__ import annotations
 
 import io
 import os
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Tuple
 
 import numpy as np
 from PIL import Image
 
-from .client import ApiCanvasClient, ApiCanvasError, DEFAULT_BASE_URL
+from .client import (
+    ApiCanvasClient,
+    ApiCanvasError,
+    SAFE_AUDIO_EXTS,
+    SAFE_VIDEO_EXTS,
+    build_safe_output_path,
+)
 
 try:
     import torch
@@ -31,7 +37,7 @@ def _resolve_output_dir(subdir: str = "api_canvas") -> str:
         base = folder_paths.get_output_directory()
     else:
         base = os.path.join(os.getcwd(), "output")
-    out_dir = os.path.join(base, subdir)
+    out_dir = os.path.realpath(os.path.join(base, subdir))
     os.makedirs(out_dir, exist_ok=True)
     return out_dir
 
@@ -64,7 +70,7 @@ def _png_bytes_to_tensor(raw_list: List[bytes]) -> Any:
 
 
 def _split_urls(multiline: str) -> List[str]:
-    return [line.strip() for line in (multiline or "").splitlines() if line.strip().startswith("http")]
+    return [line.strip() for line in (multiline or "").splitlines() if line.strip().startswith("https://")]
 
 
 class ApiCanvasListModels:
@@ -76,9 +82,6 @@ class ApiCanvasListModels:
                 "kind": (["video", "image", "audio", "all"], {"default": "video"}),
                 "status_filter": (["green", "all"], {"default": "green"}),
                 "keyword": ("STRING", {"default": "", "multiline": False, "placeholder": "Optional keyword filter"}),
-            },
-            "optional": {
-                "base_url": ("STRING", {"default": DEFAULT_BASE_URL, "multiline": False}),
             },
         }
 
@@ -93,9 +96,8 @@ class ApiCanvasListModels:
         kind: str,
         status_filter: str,
         keyword: str,
-        base_url: str = DEFAULT_BASE_URL,
     ) -> Tuple[str, str]:
-        client = ApiCanvasClient(api_key=api_key, base_url=base_url)
+        client = ApiCanvasClient(api_key=api_key)
         items = client.list_models(kind=kind, status=status_filter)
         q = (keyword or "").strip().lower()
         if q:
@@ -129,7 +131,6 @@ class ApiCanvasGenerateImage:
                 "reference_images": ("IMAGE",),
                 "reference_urls": ("STRING", {"default": "", "multiline": True, "placeholder": "Optional HTTPS image URLs, one per line"}),
                 "count": ("INT", {"default": 1, "min": 1, "max": 4}),
-                "base_url": ("STRING", {"default": DEFAULT_BASE_URL, "multiline": False}),
             },
         }
 
@@ -148,11 +149,10 @@ class ApiCanvasGenerateImage:
         reference_images: Any = None,
         reference_urls: str = "",
         count: int = 1,
-        base_url: str = DEFAULT_BASE_URL,
     ) -> Tuple[Any, str, float]:
         if not model_id.strip():
             raise ApiCanvasError("model_id is required. Use ApiCanvasListModels or https://apihuabu.cc/?lang=en to copy a modelId.")
-        client = ApiCanvasClient(api_key=api_key, base_url=base_url)
+        client = ApiCanvasClient(api_key=api_key)
 
         payload: dict[str, Any] = {
             "modelId": model_id.strip(),
@@ -202,7 +202,6 @@ class ApiCanvasGenerateVideo:
                 "reference_images": ("IMAGE",),
                 "image_urls": ("STRING", {"default": "", "multiline": True, "placeholder": "Optional HTTPS image URLs, one per line"}),
                 "generate_audio": ("BOOLEAN", {"default": False}),
-                "base_url": ("STRING", {"default": DEFAULT_BASE_URL, "multiline": False}),
             },
         }
 
@@ -222,11 +221,10 @@ class ApiCanvasGenerateVideo:
         reference_images: Any = None,
         image_urls: str = "",
         generate_audio: bool = False,
-        base_url: str = DEFAULT_BASE_URL,
     ) -> Tuple[str, str, str, float]:
         if not model_id.strip():
             raise ApiCanvasError("model_id is required. Use ApiCanvasListModels or https://apihuabu.cc/?lang=en.")
-        client = ApiCanvasClient(api_key=api_key, base_url=base_url)
+        client = ApiCanvasClient(api_key=api_key)
 
         payload: dict[str, Any] = {
             "modelId": model_id.strip(),
@@ -255,9 +253,15 @@ class ApiCanvasGenerateVideo:
 
         first = outputs[0]
         dl_url, filename = client.get_download_url(first["assetId"])
-        ext = os.path.splitext(filename)[1] or ".mp4"
-        out_path = os.path.join(_resolve_output_dir("api_canvas_videos"), f"{done['id']}{ext}")
-        client.download_signed_to_file(dl_url, out_path)
+        out_dir = _resolve_output_dir("api_canvas_videos")
+        out_path = build_safe_output_path(
+            out_dir,
+            done.get("id", ""),
+            filename,
+            allowed_exts=SAFE_VIDEO_EXTS,
+            default_ext=".mp4",
+        )
+        client.download_signed_to_file(dl_url, out_path, allowed_dir=out_dir)
         return (out_path, dl_url, str(done["id"]), float(done.get("amountYuan") or 0.0))
 
 
@@ -267,7 +271,7 @@ class ApiCanvasGenerateAudio:
         return {
             "required": {
                 "api_key": ("STRING", {"default": "", "multiline": False, "placeholder": "sk-hb-... (or env API_CANVAS_KEY)"}),
-                "model_id": ("STRING", {"default": "", "multiline": False, "placeholder": }),
+                "model_id": ("STRING", {"default": "", "multiline": False, "placeholder": "prod_xxxxxxxx (from List Green Models)"}),
                 "audio_mode": (["inspiration", "custom", "sound"], {"default": "inspiration"}),
                 "prompt": ("STRING", {"default": "Uplifting cinematic orchestral BGM with piano and strings", "multiline": True}),
                 "make_instrumental": ("BOOLEAN", {"default": True}),
@@ -275,7 +279,6 @@ class ApiCanvasGenerateAudio:
             "optional": {
                 "title": ("STRING", {"default": "", "multiline": False}),
                 "tags": ("STRING", {"default": "cinematic, orchestral, emotional", "multiline": False}),
-                "base_url": ("STRING", {"default": DEFAULT_BASE_URL, "multiline": False}),
             },
         }
 
@@ -293,11 +296,10 @@ class ApiCanvasGenerateAudio:
         make_instrumental: bool,
         title: str = "",
         tags: str = "",
-        base_url: str = DEFAULT_BASE_URL,
     ) -> Tuple[str, str, str, float]:
         if not model_id.strip():
             raise ApiCanvasError("model_id is required. Use ApiCanvasListModels or https://apihuabu.cc/?lang=en.")
-        client = ApiCanvasClient(api_key=api_key, base_url=base_url)
+        client = ApiCanvasClient(api_key=api_key)
 
         payload: dict[str, Any] = {
             "modelId": model_id.strip(),
@@ -321,9 +323,15 @@ class ApiCanvasGenerateAudio:
 
         first = outputs[0]
         dl_url, filename = client.get_download_url(first["assetId"])
-        ext = os.path.splitext(filename)[1] or ".m4a"
-        out_path = os.path.join(_resolve_output_dir("api_canvas_audio"), f"{done['id']}{ext}")
-        client.download_signed_to_file(dl_url, out_path)
+        out_dir = _resolve_output_dir("api_canvas_audio")
+        out_path = build_safe_output_path(
+            out_dir,
+            done.get("id", ""),
+            filename,
+            allowed_exts=SAFE_AUDIO_EXTS,
+            default_ext=".m4a",
+        )
+        client.download_signed_to_file(dl_url, out_path, allowed_dir=out_dir)
         return (out_path, dl_url, str(done["id"]), float(done.get("amountYuan") or 0.0))
 
 
