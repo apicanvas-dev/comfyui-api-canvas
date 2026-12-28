@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-api-canvas"
 description = "ComfyUI custom nodes for API Canvas (https://apihuabu.cc/?lang=en) — 500+ unified cloud video, image & audio generation endpoints with instant 0-second auto-refund on failure."
-version = "1.0.0"
+version = "1.0.1"
 license = { file = "LICENSE" }
 dependencies = ["requests>=2.31.0", "Pillow>=10.0.0", "numpy>=1.24.0"]
 
